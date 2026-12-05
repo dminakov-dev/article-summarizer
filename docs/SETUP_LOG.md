@@ -26,3 +26,4 @@ Every MCP and CLI action taken while building this project, one line each.
 | 2026-12-05 | Supabase MCP `execute_sql` | Cleaned the demo feed: deleted 6 rows (duplicates and test entries) with `delete ... where id in (...) returning`, after listing them for approval; 5 rows kept |
 | 2026-12-05 | Supabase MCP `execute_sql` (read-only) | Verified the feed now holds 6 varied entries (Wikipedia in English and Russian, Gutenberg, one science news story added through the production form) |
 | 2026-12-05 | Supabase MCP `execute_sql` | Deleted the Gutenberg row (id 6) with `delete ... returning`: a book page yields only its preface within the 20k-character limit |
+| 2026-12-05 | `vercel deploy --prod` (CLI), Vercel MCP `get_deployment` | Redeployed after the docs edits and confirmed the production deployment is READY in `iad1` and built from the same commit as GitHub `main` |
