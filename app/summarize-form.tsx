@@ -53,6 +53,9 @@ export default function SummarizeForm() {
           {loading ? "Summarizing…" : "Summarize"}
         </button>
       </div>
+      <p className="note">
+        Public demo: every saved summary is visible to everyone. Don&apos;t submit private links.
+      </p>
       {loading && (
         <p className="hint" aria-live="polite">
           Fetching the page and asking the model. This can take up to 30 seconds.
