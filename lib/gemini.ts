@@ -3,6 +3,10 @@ import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { AppError } from "./extract";
 
 const RETRY_DELAY_MS = 1_500;
+// Free-tier latency varies a lot: healthy calls took 3-4.5 s, stuck ones 15-60 s.
+// Cap each attempt so a stuck call leaves time for a retry inside the 30 s limit.
+const MAX_ATTEMPT_MS = 10_000;
+const MIN_ATTEMPT_MS = 4_000;
 
 const SYSTEM_PROMPT = `You summarize web articles.
 Write a summary of 5 to 7 sentences in the same language as the article.
@@ -21,25 +25,47 @@ function getClient(): { ai: GoogleGenAI; model: string } {
   return { ai: client, model };
 }
 
-function isRetryable(err: unknown): boolean {
-  return err instanceof ApiError && (err.status === 429 || err.status >= 500);
-}
-
-/** Summarizes article text with Gemini. Retries once on 429 or 5xx. */
-export async function summarize(articleText: string): Promise<string> {
+/**
+ * Summarizes article text with Gemini and must finish before `deadline` (epoch ms).
+ * Retries once on 429, 5xx or a timed-out attempt, if there is time left.
+ */
+export async function summarize(articleText: string, deadline: number): Promise<string> {
   const { ai, model } = getClient();
 
-  // Low thinking keeps latency near 3 s instead of ~30 s on gemini-3.8-flash,
-  // which matters with a 30 s function limit. A summary needs little reasoning.
+  // Low thinking: a summary needs little reasoning, and default thinking on
+  // gemini-3.8-flash took ~30 s.
   let thinkingConfig: { thinkingLevel: ThinkingLevel } | undefined = {
     thinkingLevel: ThinkingLevel.LOW,
   };
-  const call = () =>
-    ai.models.generateContent({
-      model,
-      contents: `Article:\n\n${articleText}`,
-      config: { systemInstruction: SYSTEM_PROMPT, temperature: 0.2, thinkingConfig },
-    });
+
+  let attempt = 0;
+  const call = async () => {
+    attempt++;
+    const timeoutMs = Math.min(MAX_ATTEMPT_MS, deadline - Date.now());
+    const started = Date.now();
+    try {
+      const res = await ai.models.generateContent({
+        model,
+        contents: `Article:\n\n${articleText}`,
+        config: {
+          systemInstruction: SYSTEM_PROMPT,
+          temperature: 0.2,
+          thinkingConfig,
+          abortSignal: AbortSignal.timeout(timeoutMs),
+        },
+      });
+      const u = res.usageMetadata;
+      console.log(
+        `gemini attempt=${attempt} ok ms=${Date.now() - started} thinking=${thinkingConfig?.thinkingLevel ?? "default"} ` +
+          `in=${u?.promptTokenCount} thoughts=${u?.thoughtsTokenCount ?? 0} out=${u?.candidatesTokenCount}`,
+      );
+      return res;
+    } catch (err) {
+      const status = err instanceof ApiError ? err.status : isTimeout(err) ? "timeout" : "network";
+      console.log(`gemini attempt=${attempt} failed ms=${Date.now() - started} status=${status}`);
+      throw err;
+    }
+  };
 
   let response;
   try {
@@ -49,10 +75,11 @@ export async function summarize(articleText: string): Promise<string> {
       // This model rejects the thinking level: use the model default instead.
       thinkingConfig = undefined;
     } else if (isRetryable(err)) {
-      await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+      if (!isTimeout(err)) await sleep(RETRY_DELAY_MS);
     } else {
       throw toAppError(err);
     }
+    if (deadline - Date.now() < MIN_ATTEMPT_MS) throw toAppError(err);
     try {
       response = await call();
     } catch (retryErr) {
@@ -67,11 +94,24 @@ export async function summarize(articleText: string): Promise<string> {
   return summary;
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function isTimeout(err: unknown): boolean {
+  return err instanceof Error && (err.name === "TimeoutError" || err.name === "AbortError");
+}
+
+function isRetryable(err: unknown): boolean {
+  return isTimeout(err) || (err instanceof ApiError && (err.status === 429 || err.status >= 500));
+}
+
 function isThinkingUnsupported(err: unknown): boolean {
   return err instanceof ApiError && err.status === 400 && /thinking/i.test(err.message);
 }
 
 function toAppError(err: unknown): AppError {
+  if (isTimeout(err)) {
+    return new AppError("The summarization service is too slow right now. Try again in a minute.", 504);
+  }
   if (err instanceof ApiError) {
     // Log status only: the message can echo request details.
     console.error(`Gemini API error: status ${err.status}`);
@@ -79,7 +119,7 @@ function toAppError(err: unknown): AppError {
       return new AppError("The summarization service is over its free-tier rate limit. Try again in a minute.", 503);
     }
     if (err.status >= 500) {
-      return new AppError("The summarization service is unavailable right now. Try again later.", 502);
+      return new AppError("The summarization service is busy right now. Try again in a minute.", 503);
     }
     return new AppError("The summarization request was rejected.", 502);
   }

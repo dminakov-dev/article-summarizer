@@ -4,6 +4,7 @@ import { insertSummary } from "@/lib/supabase";
 
 // Fetch (≤10 s) + Gemini (with one retry) + insert must finish within this limit.
 export const maxDuration = 30;
+const TIME_BUDGET_MS = 27_000;
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -25,10 +26,18 @@ export async function POST(request: Request) {
   }
 
   try {
+    const t0 = Date.now();
     const url = (await validateUrl(raw)).toString();
     const text = await getArticleText(url);
-    const summary = await summarize(text);
+    const t1 = Date.now();
+    // Leave ~3 s of the 30 s limit for the database insert and the response.
+    const summary = await summarize(text, t0 + TIME_BUDGET_MS);
+    const t2 = Date.now();
     const saved = await insertSummary(url, summary);
+    console.log(
+      `summarize ok host=${new URL(url).hostname} chars=${text.length} ` +
+        `fetch_ms=${t1 - t0} gemini_ms=${t2 - t1} db_ms=${Date.now() - t2}`,
+    );
     return Response.json(
       { id: saved.id, url: saved.url, summary: saved.summary },
       { status: 201 },
