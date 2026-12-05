@@ -50,7 +50,7 @@ Page (server component, dynamic) reads all rows from Supabase, newest first
 | `lib/gemini.ts` | Gemini call with timeouts, retry and timing logs |
 | `lib/supabase.ts` | Server-only Supabase client and queries |
 | `supabase/migrations/` | Copy of the schema migration applied through the Supabase MCP |
-| `docs/SETUP_LOG.md` | Every MCP action, one line each |
+| `docs/SETUP_LOG.md` | Every MCP and CLI action, one line each |
 
 ## Database
 
