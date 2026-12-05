@@ -12,3 +12,5 @@ Every MCP action taken while building this project, one line each.
 | 2026-12-05 | Supabase MCP `apply_migration` | Applied migration `create_summaries`: table `public.summaries` with RLS enabled and no policies |
 | 2026-12-05 | Supabase MCP `execute_sql` (read-only) | Verified RLS is on, 0 policies, and the column types match the spec |
 | 2026-12-05 | Supabase MCP `list_migrations`, `get_advisors` | Confirmed the migration is recorded; the only security notice is the expected "RLS enabled, no policy" |
+| 2026-12-05 | Supabase MCP `execute_sql` (read-only) | Looked up which URLs were behind slow requests while profiling Gemini latency |
+| 2026-12-05 | Supabase MCP `execute_sql` (as role `anon`, rolled back) | Security check: the public role sees 0 of 8 rows and its insert fails with "new row violates row-level security policy" |
