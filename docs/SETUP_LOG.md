@@ -14,3 +14,11 @@ Every MCP action taken while building this project, one line each.
 | 2026-12-05 | Supabase MCP `list_migrations`, `get_advisors` | Confirmed the migration is recorded; the only security notice is the expected "RLS enabled, no policy" |
 | 2026-12-05 | Supabase MCP `execute_sql` (read-only) | Looked up which URLs were behind slow requests while profiling Gemini latency |
 | 2026-12-05 | Supabase MCP `execute_sql` (as role `anon`, rolled back) | Security check: the public role sees 0 of 8 rows and its insert fails with "new row violates row-level security policy" |
+| 2026-12-05 | Vercel MCP `list_teams`, `list_projects` | Found the personal team and confirmed no project existed yet (plan checked as Hobby via `vercel api`) |
+| 2026-12-05 | Vercel MCP `create_project` | Created project `article-summarizer` (framework Next.js, functions in `iad1` next to the Supabase database) |
+| 2026-12-05 | Vercel CLI `vercel link` | Linked the local folder to the project (CLI step: linking a working directory is not an MCP operation) |
+| 2026-12-05 | Vercel CLI `vercel env add` | Set `GEMINI_API_KEY` and `SUPABASE_SECRET_KEY` (Sensitive) and `GEMINI_MODEL`, `SUPABASE_URL` for production and preview, piped from `.env.local` so values were never printed |
+| 2026-12-05 | Vercel MCP `filter_project_envs` | Verified all 8 env entries exist, secrets stored as write-only Sensitive, values not decrypted |
+| 2026-12-05 | Vercel CLI `vercel deploy --prod` | Built and deployed to production (deploying local files is a CLI step) |
+| 2026-12-05 | Vercel MCP `list_deployments`, `list_deployment_events` | Confirmed the deployment is READY and read the build log: compiled in 8.6 s, both routes dynamic |
+| 2026-12-05 | Vercel MCP `get_runtime_logs`, `get_runtime_errors` | Read the production request log (fetch 0.5 s, Gemini 7.3 s, DB 0.13 s) and confirmed no runtime errors |
