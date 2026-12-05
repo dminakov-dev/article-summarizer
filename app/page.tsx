@@ -1,69 +1,47 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+import { listSummaries, type Summary } from "@/lib/supabase";
+import SummarizeForm from "./summarize-form";
 
-export default function Home() {
+// Read from the database on every request so new rows always show.
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  let summaries: Summary[] = [];
+  let loadError = "";
+  try {
+    summaries = await listSummaries();
+  } catch (err) {
+    loadError = err instanceof Error ? err.message : "Could not load saved summaries.";
+  }
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>
-            To get started, edit the{" "}
-            <code className={styles.code}>page.tsx</code> file.
-          </h1>
+    <main>
+      <h1>Article Summarizer</h1>
+      <p>Paste a link to an article. The server reads the page and saves a short summary.</p>
+
+      <SummarizeForm />
+
+      <h2>Saved summaries ({summaries.length})</h2>
+      {loadError && <p role="alert">{loadError}</p>}
+      {!loadError && summaries.length === 0 && <p>No summaries yet.</p>}
+
+      {summaries.map((s) => (
+        <article key={s.id}>
+          <h3>
+            <a href={s.url} target="_blank" rel="noopener noreferrer nofollow">
+              {s.url}
+            </a>
+          </h3>
           <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
+            <small>
+              <time dateTime={s.created_at}>
+                {new Date(s.created_at).toISOString().slice(0, 16).replace("T", " ")} UTC
+              </time>
+            </small>
           </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+          <p dir="auto">{s.summary}</p>
+          <hr />
+        </article>
+      ))}
+    </main>
   );
 }
