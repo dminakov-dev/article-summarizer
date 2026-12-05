@@ -16,32 +16,43 @@ export default async function Home() {
   return (
     <main>
       <h1>Article Summarizer</h1>
-      <p>Paste a link to an article. The server reads the page and saves a short summary.</p>
+      <p className="lead">Paste a link to an article. The server reads the page and saves a short summary.</p>
 
       <SummarizeForm />
 
-      <h2>Saved summaries ({summaries.length})</h2>
-      {loadError && <p role="alert">{loadError}</p>}
-      {!loadError && summaries.length === 0 && <p>No summaries yet.</p>}
+      <h2>
+        Saved summaries <span className="count">· {summaries.length}</span>
+      </h2>
+      {loadError && <p className="error" role="alert">{loadError}</p>}
+      {!loadError && summaries.length === 0 && (
+        <p className="empty">No summaries yet. Paste a link above to add the first one.</p>
+      )}
 
-      {summaries.map((s) => (
-        <article key={s.id}>
-          <h3>
-            <a href={s.url} target="_blank" rel="noopener noreferrer nofollow">
-              {s.url}
-            </a>
-          </h3>
-          <p>
-            <small>
+      <ul className="list">
+        {summaries.map((s) => (
+          <li key={s.id} className="card">
+            <div className="meta">
+              <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" title={s.url}>
+                {hostname(s.url)}
+              </a>
               <time dateTime={s.created_at}>
                 {new Date(s.created_at).toISOString().slice(0, 16).replace("T", " ")} UTC
               </time>
-            </small>
-          </p>
-          <p dir="auto">{s.summary}</p>
-          <hr />
-        </article>
-      ))}
+            </div>
+            <p className="summary" dir="auto">
+              {s.summary}
+            </p>
+          </li>
+        ))}
+      </ul>
     </main>
   );
+}
+
+function hostname(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }

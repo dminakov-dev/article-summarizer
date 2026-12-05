@@ -35,24 +35,34 @@ export default function SummarizeForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <label htmlFor="url">Article URL</label>{" "}
-      <input
-        id="url"
-        name="url"
-        type="url"
-        required
-        placeholder="https://example.com/article"
-        size={50}
-        value={url}
-        onChange={(e) => setUrl(e.target.value)}
-        disabled={loading}
-      />{" "}
-      <button type="submit" disabled={loading}>
-        {loading ? "Summarizing…" : "Summarize"}
-      </button>
-      {loading && <p aria-live="polite">Fetching the page and asking the model. This can take up to 30 seconds.</p>}
-      {error && <p role="alert">Error: {error}</p>}
+    <form className="card form" onSubmit={handleSubmit}>
+      <label htmlFor="url">Article URL</label>
+      <div className="form-row">
+        <input
+          id="url"
+          name="url"
+          type="url"
+          required
+          placeholder="https://example.com/article"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          disabled={loading}
+        />
+        <button type="submit" disabled={loading}>
+          {loading && <span className="spinner" aria-hidden="true" />}
+          {loading ? "Summarizing…" : "Summarize"}
+        </button>
+      </div>
+      {loading && (
+        <p className="hint" aria-live="polite">
+          Fetching the page and asking the model. This can take up to 30 seconds.
+        </p>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
     </form>
   );
 }
