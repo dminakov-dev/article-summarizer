@@ -1,5 +1,5 @@
 import "server-only";
-import { ApiError, GoogleGenAI } from "@google/genai";
+import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { AppError } from "./extract";
 
 const RETRY_DELAY_MS = 1_500;
@@ -29,19 +29,30 @@ function isRetryable(err: unknown): boolean {
 export async function summarize(articleText: string): Promise<string> {
   const { ai, model } = getClient();
 
+  // Low thinking keeps latency near 3 s instead of ~30 s on gemini-3.8-flash,
+  // which matters with a 30 s function limit. A summary needs little reasoning.
+  let thinkingConfig: { thinkingLevel: ThinkingLevel } | undefined = {
+    thinkingLevel: ThinkingLevel.LOW,
+  };
   const call = () =>
     ai.models.generateContent({
       model,
       contents: `Article:\n\n${articleText}`,
-      config: { systemInstruction: SYSTEM_PROMPT, temperature: 0.2 },
+      config: { systemInstruction: SYSTEM_PROMPT, temperature: 0.2, thinkingConfig },
     });
 
   let response;
   try {
     response = await call();
   } catch (err) {
-    if (!isRetryable(err)) throw toAppError(err);
-    await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+    if (isThinkingUnsupported(err)) {
+      // This model rejects the thinking level: use the model default instead.
+      thinkingConfig = undefined;
+    } else if (isRetryable(err)) {
+      await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+    } else {
+      throw toAppError(err);
+    }
     try {
       response = await call();
     } catch (retryErr) {
@@ -54,6 +65,10 @@ export async function summarize(articleText: string): Promise<string> {
     throw new AppError("The model returned an empty summary. Try again.", 502);
   }
   return summary;
+}
+
+function isThinkingUnsupported(err: unknown): boolean {
+  return err instanceof ApiError && err.status === 400 && /thinking/i.test(err.message);
 }
 
 function toAppError(err: unknown): AppError {
