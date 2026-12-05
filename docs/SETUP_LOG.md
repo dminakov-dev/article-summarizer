@@ -1,6 +1,6 @@
 # Setup log
 
-Every MCP action taken while building this project, one line each.
+Every MCP and CLI action taken while building this project, one line each.
 
 | Date | Tool | What it did |
 | --- | --- | --- |
@@ -23,5 +23,6 @@ Every MCP action taken while building this project, one line each.
 | 2026-12-05 | Vercel MCP `list_deployments`, `list_deployment_events` | Confirmed the deployment is READY and read the build log: compiled in 8.6 s, both routes dynamic |
 | 2026-12-05 | Vercel MCP `get_runtime_logs`, `get_runtime_errors` | Read the production request log (fetch 0.5 s, Gemini 7.3 s, DB 0.13 s) and confirmed no runtime errors |
 | 2026-12-05 | Vercel MCP `list_deployments`, `get_deployment` | Confirmed production still ran the latest app code, then verified the redeploy with the public-feed notice is READY in `iad1` and aliased to the production URL |
-| 2026-12-05 | Supabase MCP `execute_sql` | Cleaned the demo feed: deleted 6 rows (duplicates and political news) with `delete ... where id in (...) returning`, after listing them for approval; 5 rows kept |
+| 2026-12-05 | Supabase MCP `execute_sql` | Cleaned the demo feed: deleted 6 rows (duplicates and test entries) with `delete ... where id in (...) returning`, after listing them for approval; 5 rows kept |
 | 2026-12-05 | Supabase MCP `execute_sql` (read-only) | Verified the feed now holds 6 varied entries (Wikipedia in English and Russian, Gutenberg, one science news story added through the production form) |
+| 2026-12-05 | Supabase MCP `execute_sql` | Deleted the Gutenberg row (id 6) with `delete ... returning`: a book page yields only its preface within the 20k-character limit |

@@ -123,6 +123,8 @@ The whole project was built with Claude Code, using the Supabase and Vercel MCP 
 - **Free-tier LLM.** Gemini free-tier latency varies (usually 3–8 s, sometimes much longer) and the daily quota is small (about 20 requests for `gemini-3.8-flash`). A quota error is shown as "over its free-tier rate limit".
 - **Plain fetch, no JavaScript.** Pages that render their text with client-side JavaScript yield little or no text, and the app answers "Could not find enough readable text".
 - **No dedup and no pagination.** The same URL can be summarized twice, and the page loads every row.
+- **URLs are not normalized** (e.g. `#fragments`), so the same article can be saved twice.
+- **Long pages:** only the first ~20k characters are summarized, so a book page may yield its preface.
 
 ## What would change at 100x traffic
 
